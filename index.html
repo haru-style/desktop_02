@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>진료 예약 | 하늘병원</title>
+<style>
+  :root { --main:#1f7a8c; --main-d:#155e6c; --bg:#f4f8f9; --line:#d8e3e6; --text:#1d2b2f; --sub:#5b6b70; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif; background:var(--bg); color:var(--text); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:16px 24px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { margin:0; font-size:20px; color:var(--main); }
+  header span { color:var(--sub); font-size:14px; }
+  main { max-width:880px; margin:32px auto; padding:0 16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:24px; margin-bottom:20px; }
+  h2 { font-size:17px; margin:0 0 16px; }
+  h2 b { display:inline-block; width:26px; height:26px; line-height:26px; text-align:center; border-radius:50%; background:var(--main); color:#fff; font-size:14px; margin-right:8px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; }
+  .opt { border:1px solid var(--line); background:#fff; border-radius:8px; padding:12px; cursor:pointer; font:inherit; text-align:center; }
+  .opt:hover:not(:disabled) { border-color:var(--main); }
+  .opt[aria-pressed="true"] { background:var(--main); color:#fff; border-color:var(--main); }
+  .opt:disabled { background:#eef1f2; color:#a3b0b4; cursor:not-allowed; text-decoration:line-through; }
+  .opt small { display:block; color:inherit; opacity:.75; margin-top:4px; }
+  label { display:block; font-size:14px; color:var(--sub); margin-bottom:6px; }
+  input, textarea { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  input:focus, textarea:focus, .opt:focus-visible { outline:2px solid var(--main); outline-offset:1px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .muted { color:var(--sub); font-size:14px; }
+  .summary { background:#eaf4f6; border-radius:8px; padding:14px 16px; margin:16px 0; font-size:15px; line-height:1.7; }
+  .submit { width:100%; padding:14px; background:var(--main); color:#fff; border:0; border-radius:8px; font:inherit; font-size:16px; cursor:pointer; }
+  .submit:hover { background:var(--main-d); }
+  .error { color:#c0392b; font-size:14px; min-height:20px; }
+  dialog { border:0; border-radius:12px; padding:28px; max-width:400px; text-align:center; }
+  dialog::backdrop { background:rgba(0,0,0,.4); }
+  @media (max-width:600px) { .row { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>하늘병원 진료 예약</h1>
+  <span>대표전화 1588-0000</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2><b>1</b>진료과 선택</h2>
+    <div class="grid" id="depts"></div>
+  </section>
+
+  <section class="card">
+    <h2><b>2</b>의료진 선택</h2>
+    <div class="grid" id="doctors"><p class="muted">진료과를 먼저 선택하세요.</p></div>
+  </section>
+
+  <section class="card">
+    <h2><b>3</b>날짜 · 시간 선택</h2>
+    <label for="date">진료 날짜 (일요일 휴진)</label>
+    <input type="date" id="date">
+    <div class="grid" id="times" style="margin-top:14px"></div>
+  </section>
+
+  <form class="card" id="form" novalidate>
+    <h2><b>4</b>환자 정보</h2>
+    <div class="row">
+      <div><label for="name">이름 *</label><input id="name" required autocomplete="name"></div>
+      <div><label for="phone">연락처 *</label><input id="phone" type="tel" required placeholder="010-0000-0000" pattern="01[0-9]-?\d{3,4}-?\d{4}" autocomplete="tel"></div>
+    </div>
+    <div class="row">
+      <div><label for="birth">생년월일 *</label><input id="birth" type="date" required></div>
+      <div><label for="visit">방문 구분</label>
+        <select id="visit" class="opt" style="width:100%;text-align:left"><option>초진</option><option>재진</option></select></div>
+    </div>
+    <label for="memo">증상 메모</label>
+    <textarea id="memo" rows="3" placeholder="불편하신 증상을 간단히 적어주세요."></textarea>
+
+    <div class="summary" id="summary" aria-live="polite"></div>
+    <p class="error" id="error" role="alert"></p>
+    <button class="submit" type="submit">예약하기</button>
+  </form>
+</main>
+
+<dialog id="done">
+  <h2>예약이 완료되었습니다</h2>
+  <p id="doneText" class="muted"></p>
+  <form id="smsForm" novalidate style="text-align:left">
+    <label for="smsPhone">예약 문자 받을 번호 *</label>
+    <input id="smsPhone" type="tel" required pattern="01[0-9]-?\d{3,4}-?\d{4}" placeholder="010-0000-0000">
+    <label for="smsText" style="margin-top:12px">문자 내용</label>
+    <textarea id="smsText" rows="6" required></textarea>
+    <p class="error" id="smsError" role="alert"></p>
+    <button class="submit" type="submit">예약 문자 보내기</button>
+  </form>
+  <button class="submit" style="margin-top:8px;background:#8a9a9e" onclick="location.reload()">닫기</button>
+</dialog>
+
+<script>
+// shortcut: 데이터가 하드코딩됨, 실제 운영 시 API로 교체
+const DATA = {
+  "내과":     ["김민준", "이서연"],
+  "정형외과": ["박지훈", "최유나"],
+  "소아청소년과": ["정하은"],
+  "피부과":   ["강도윤", "윤지아"],
+  "이비인후과": ["한승우"],
+  "안과":     ["오수빈"],
+};
+const SLOTS = ["09:00","09:30","10:00","10:30","11:00","11:30","14:00","14:30","15:00","15:30","16:00","16:30"];
+const state = { dept:null, doctor:null, date:null, time:null };
+const $ = id => document.getElementById(id);
+
+function buttons(container, items, key, render) {
+  container.innerHTML = "";
+  items.forEach(it => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "opt";
+    b.innerHTML = render ? render(it) : it.label;
+    b.disabled = !!it.disabled;
+    b.setAttribute("aria-pressed", state[key] === it.value);
+    b.onclick = () => { state[key] = it.value; onChange(key); };
+    container.appendChild(b);
+  });
+}
+
+// 예약 마감 슬롯 흉내: 의사+날짜 기준으로 고정된 일부 슬롯을 막음
+function isBooked(doctor, date, time) {
+  let h = 0; for (const c of doctor + date + time) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % 4 === 0;
+}
+
+function localISO(d) { return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+
+function renderAll() {
+  buttons($("depts"), Object.keys(DATA).map(d => ({ value:d, label:d })), "dept");
+
+  if (state.dept) {
+    buttons($("doctors"), DATA[state.dept].map(n => ({ value:n })), "doctor",
+      it => `${it.value} 교수<small>${state.dept}</small>`);
+  }
+
+  const times = $("times");
+  if (!state.doctor || !state.date) {
+    times.innerHTML = `<p class="muted">의료진과 날짜를 선택하면 예약 가능한 시간이 표시됩니다.</p>`;
+  } else if (new Date(state.date + "T00:00").getDay() === 0) {
+    times.innerHTML = `<p class="muted">일요일은 휴진입니다.</p>`;
+  } else {
+    const now = new Date(), today = localISO(now);
+    const isSat = new Date(state.date + "T00:00").getDay() === 6;
+    const list = SLOTS.filter(t => !isSat || t < "12:00").map(t => {
+      const past = state.date === today && t <= now.toTimeString().slice(0, 5);
+      const booked = isBooked(state.doctor, state.date, t);
+      return { value:t, label: t + (booked ? "<small>마감</small>" : ""), disabled: past || booked };
+    });
+    buttons(times, list, "time");
+  }
+
+  const s = state;
+  $("summary").innerHTML = s.time
+    ? `<b>예약 내용</b><br>${s.dept} · ${s.doctor} 교수<br>${s.date} ${s.time}`
+    : `<span class="muted">진료과, 의료진, 날짜, 시간을 모두 선택해주세요.</span>`;
+}
+
+function onChange(key) {
+  // 상위 선택이 바뀌면 하위 선택 초기화
+  if (key === "dept") { state.doctor = null; state.time = null; }
+  if (key === "doctor" || key === "date") state.time = null;
+  renderAll();
+}
+
+const dateInput = $("date");
+const today = new Date();
+dateInput.min = localISO(today);
+dateInput.max = localISO(new Date(today.getTime() + 60 * 86400000)); // 60일 이내 예약
+dateInput.onchange = () => { state.date = dateInput.value || null; onChange("date"); };
+$("birth").max = localISO(today);
+
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const err = $("error");
+  if (!state.time) return err.textContent = "진료과, 의료진, 날짜, 시간을 모두 선택해주세요.";
+  for (const id of ["name", "phone", "birth"]) {
+    const el = $(id);
+    if (!el.value.trim() || !el.checkValidity()) {
+      el.focus();
+      return err.textContent = `${el.previousElementSibling.textContent.replace(" *", "")}을(를) 올바르게 입력해주세요.`;
+    }
+  }
+  err.textContent = "";
+  // shortcut: 서버 전송 없음, 백엔드 연결 시 여기서 fetch로 POST
+  $("doneText").innerHTML = `${$("name").value}님<br>${state.dept} · ${state.doctor} 교수<br>${state.date} ${state.time}<br><br>진료 30분 전까지 내원해주세요.`;
+  $("smsPhone").value = $("phone").value;
+  $("smsText").value = `[하늘병원] ${$("name").value}님 진료 예약 안내\n일시: ${state.date} ${state.time}\n진료: ${state.dept} ${state.doctor} 교수\n진료 30분 전까지 내원해주세요.`;
+  $("done").showModal();
+};
+
+$("smsForm").onsubmit = e => {
+  e.preventDefault();
+  const phone = $("smsPhone"), text = $("smsText"), err = $("smsError");
+  if (!phone.value.trim() || !phone.checkValidity()) { phone.focus(); return err.textContent = "휴대폰 번호를 올바르게 입력해주세요."; }
+  if (!text.value.trim()) { text.focus(); return err.textContent = "문자 내용을 입력해주세요."; }
+  // shortcut: 실제 발송 없음, 문자 API(서버) 연결 시 여기서 fetch로 POST
+  err.textContent = "";
+  $("smsForm").innerHTML = `<p class="muted" style="text-align:center">${phone.value} 번호로 예약 문자를 보냈습니다.</p>`;
+};
+
+renderAll();
+</script>
+</body>
+</html>

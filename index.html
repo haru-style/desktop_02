@@ -5,92 +5,218 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>진료 예약 | 하늘병원</title>
 <style>
-  :root { --main:#1f7a8c; --main-d:#155e6c; --bg:#f4f8f9; --line:#d8e3e6; --text:#1d2b2f; --sub:#5b6b70; }
+  :root { --main:#0a8ff0; --main-d:#0476cc; --gray:#f7f7f7; --line:#e3e3e3; --text:#222; --sub:#666; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif; background:var(--bg); color:var(--text); }
-  header { background:#fff; border-bottom:1px solid var(--line); padding:16px 24px; display:flex; justify-content:space-between; align-items:center; }
-  header h1 { margin:0; font-size:20px; color:var(--main); }
-  header span { color:var(--sub); font-size:14px; }
-  main { max-width:880px; margin:32px auto; padding:0 16px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:24px; margin-bottom:20px; }
-  h2 { font-size:17px; margin:0 0 16px; }
-  h2 b { display:inline-block; width:26px; height:26px; line-height:26px; text-align:center; border-radius:50%; background:var(--main); color:#fff; font-size:14px; margin-right:8px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; }
-  .opt { border:1px solid var(--line); background:#fff; border-radius:8px; padding:12px; cursor:pointer; font:inherit; text-align:center; }
-  .opt:hover:not(:disabled) { border-color:var(--main); }
-  .opt[aria-pressed="true"] { background:var(--main); color:#fff; border-color:var(--main); }
-  .opt:disabled { background:#eef1f2; color:#a3b0b4; cursor:not-allowed; text-decoration:line-through; }
-  .opt small { display:block; color:inherit; opacity:.75; margin-top:4px; }
-  label { display:block; font-size:14px; color:var(--sub); margin-bottom:6px; }
-  input, textarea { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
-  input:focus, textarea:focus, .opt:focus-visible { outline:2px solid var(--main); outline-offset:1px; }
-  .row { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
-  .muted { color:var(--sub); font-size:14px; }
-  .summary { background:#eaf4f6; border-radius:8px; padding:14px 16px; margin:16px 0; font-size:15px; line-height:1.7; }
-  .submit { width:100%; padding:14px; background:var(--main); color:#fff; border:0; border-radius:8px; font:inherit; font-size:16px; cursor:pointer; }
-  .submit:hover { background:var(--main-d); }
-  .error { color:#c0392b; font-size:14px; min-height:20px; }
-  dialog { border:0; border-radius:12px; padding:28px; max-width:400px; text-align:center; }
-  dialog::backdrop { background:rgba(0,0,0,.4); }
-  @media (max-width:600px) { .row { grid-template-columns:1fr; } }
+  body { margin:0; font-family:"Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif; color:var(--text); background:#fff; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--main); outline-offset:2px; }
+  [hidden] { display:none !important; }
+
+  /* 장식용 파스텔 링 */
+  .ring { position:absolute; z-index:-1; border-radius:50%; pointer-events:none; opacity:.55;
+    background:conic-gradient(from 200deg,#fff3c2,#e3f4e8,#cfeefa,#d9ecfd,#fff3c2);
+    -webkit-mask:radial-gradient(circle,transparent 34%,#000 35%); mask:radial-gradient(circle,transparent 34%,#000 35%); }
+
+  header { position:relative; overflow:hidden; max-width:1440px; margin:0 auto; padding:36px 32px 30px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; }
+  header .ring { width:320px; height:320px; left:330px; top:-210px; }
+  header h1 { position:relative; margin:0; display:flex; align-items:center; gap:14px; font-size:40px; font-weight:800; letter-spacing:-1px; }
+  header h1 svg { width:52px; height:52px; flex:none; }
+  header h1 .bar { width:1px; height:30px; background:#ccc; }
+  .auth, .auth > span { position:relative; display:flex; align-items:center; gap:8px; font-size:16px; }
+  .pill.sm { min-width:0; height:44px; padding:0 20px; font-size:16px; }
+  .switch { margin:14px 0 0; text-align:center; font-size:15px; color:var(--sub); }
+  .link { border:0; background:none; padding:0; color:var(--main); text-decoration:underline; cursor:pointer; }
+
+  main { max-width:1440px; margin:0 auto 60px; padding:0 32px; display:grid; grid-template-columns:repeat(3,1fr); gap:30px; align-items:stretch; }
+  .panel { position:relative; isolation:isolate; overflow:hidden; border:1px solid var(--line); background:#fff; padding:44px 30px 36px; display:flex; flex-direction:column; }
+  .panel > h2 { margin:0 0 34px; text-align:center; font-size:26px; font-weight:700; }
+  .panel h3 { margin:26px 0 18px; font-size:19px; font-weight:700; }
+  .panel h3:first-of-type { margin-top:0; }
+
+  /* 왼쪽: 진료과·의료진 아코디언 */
+  .tree { background:var(--gray); padding:26px 30px; }
+  #depts .opt { display:flex; justify-content:space-between; width:100%; padding:9px 0; border:0; background:none; font-size:18px; text-align:left; cursor:pointer; }
+  #depts > .opt::after { content:"+"; font-size:24px; line-height:1; font-weight:300; }
+  #depts > .opt[aria-pressed="true"] { color:var(--main); font-weight:700; }
+  #depts > .opt[aria-pressed="true"]::after { content:"\2212"; }
+  #depts > .opt:hover { color:var(--main); }
+  .docs { padding:0 0 6px 16px; }
+  #depts .docs .opt { font-size:17px; color:var(--sub); }
+  .docs .opt:hover { color:var(--text); }
+  .docs .opt[aria-pressed="true"] { color:var(--text); font-weight:700; }
+  .docs .opt[aria-pressed="true"]::after { content:"\2713"; color:var(--main); }
+  .call { text-align:center; padding:30px 0 26px; border-bottom:1px solid var(--line); }
+  .call b { display:block; font-size:20px; }
+  .call a { display:block; margin:10px 0 12px; font-size:clamp(40px,4vw,58px); font-weight:500; color:var(--main); text-decoration:none; letter-spacing:-1px; white-space:nowrap; }
+  .call p { margin:0; font-size:18px; line-height:1.75; color:#444; }
+  .notice { margin:24px 0 0; padding:0; list-style:none; font-size:17px; line-height:1.7; color:#444; }
+  .notice li { position:relative; padding-left:18px; margin-bottom:10px; }
+  .notice li::before { content:""; position:absolute; left:2px; top:.7em; width:5px; height:5px; background:var(--main); }
+
+  /* 가운데: 날짜·시간 */
+  .panel.mid { background:var(--gray); }
+  .mid .ring { width:440px; height:440px; right:-200px; top:50px; }
+  .empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:60px 0; text-align:center; font-size:22px; font-weight:700; }
+  .empty svg { width:120px; height:120px; }
+  .empty small { font-size:16px; font-weight:400; color:var(--sub); }
+  #times { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:22px; }
+  #times .opt { padding:13px 0; border:1px solid var(--line); border-radius:999px; background:#fff; font-size:16px; cursor:pointer; }
+  #times .opt:hover:not(:disabled) { border-color:var(--main); color:var(--main); }
+  #times .opt[aria-pressed="true"] { background:var(--main); border-color:var(--main); color:#fff; }
+  #times .opt:disabled { background:#eee; color:#aaa; cursor:not-allowed; text-decoration:line-through; }
+  #times .opt small { font-size:12px; margin-left:4px; }
+
+  /* 오른쪽: 예약자 정보 */
+  label, .label { display:block; margin:0 0 10px; font-size:18px; font-weight:700; }
+  input, select, textarea { width:100%; height:58px; padding:0 16px; border:1px solid #d5d5d5; border-radius:0; background:#fff; font-size:17px; }
+  textarea { height:auto; padding:14px 16px; resize:vertical; }
+  input:not([type=radio]):focus, select:focus, textarea:focus { outline:none; border-color:var(--main); }
+  .field { margin-bottom:24px; }
+  .summary { padding:18px 20px; background:#f0f8ff; border-left:3px solid var(--main); font-size:17px; line-height:1.7; }
+  .summary .muted { color:var(--sub); }
+  .agree { margin:6px -30px 0; padding:26px 30px; border:0; background:var(--gray); }
+  .agree legend { float:left; width:100%; padding:0; }
+  .agree p { margin:0 0 22px; font-size:16px; line-height:1.8; color:#444; }
+  .agree .label { font-size:20px; margin-bottom:18px; }
+  .radios { display:flex; gap:28px; flex-wrap:wrap; }
+  .radios label { display:flex; align-items:center; gap:8px; margin:0; font-size:17px; font-weight:400; color:#444; cursor:pointer; }
+  .radios input { width:26px; height:26px; margin:0; accent-color:var(--main); }
+  .error { min-height:24px; margin:16px 0 0; color:#d63031; font-size:15px; text-align:center; }
+  .btns { display:flex; justify-content:center; gap:10px; margin-top:auto; padding-top:16px; }
+  .pill { min-width:150px; height:72px; padding:0 34px; border:0; border-radius:999px; background:var(--main); color:#fff; font-size:24px; cursor:pointer; }
+  .pill:hover { background:var(--main-d); }
+  .pill.line { background:#fff; border:2px solid #999; color:#555; }
+  .pill.line:hover { border-color:#666; color:#222; }
+
+  dialog { width:min(440px,calc(100% - 32px)); border:0; border-radius:20px; padding:40px 32px 32px; }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  dialog h2 { margin:0 0 14px; text-align:center; font-size:24px; }
+  dialog .done-text { margin:0 0 26px; padding:18px; background:var(--gray); text-align:center; font-size:16px; line-height:1.7; color:#444; }
+  dialog .field { margin-bottom:16px; }
+  dialog .pill { width:100%; height:60px; font-size:19px; }
+  dialog .btns { flex-direction:column; padding-top:6px; }
+
+  @media (max-width:1100px) {
+    main { grid-template-columns:1fr; }
+    header h1 { font-size:30px; }
+    header h1 svg { width:42px; height:42px; }
+    header .ring { left:200px; }
+  }
+  @media (max-width:480px) {
+    header, main { padding-left:16px; padding-right:16px; }
+    header h1 { font-size:24px; gap:10px; }
+    .panel { padding:32px 20px 28px; }
+    .agree { margin:6px -20px 0; padding:22px 20px; }
+    #times { grid-template-columns:repeat(2,1fr); }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>하늘병원 진료 예약</h1>
-  <span>대표전화 1588-0000</span>
+  <span class="ring" aria-hidden="true"></span>
+  <h1>
+    <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#0a8ff0"/><path d="M21 13h10v8h8v10h-8v8H21v-8h-8V21h8z" fill="#fff"/></svg>
+    하늘병원<span class="bar" aria-hidden="true"></span>온라인예약
+  </h1>
+  <div class="auth">
+    <span id="authOut">
+      <button class="pill sm line" type="button" data-show="loginForm">로그인</button>
+      <button class="pill sm" type="button" data-show="signupForm">회원가입</button>
+    </span>
+    <span id="authIn" hidden>
+      <span><b id="authUser"></b>님</span>
+      <button class="pill sm line" type="button" id="logoutBtn">로그아웃</button>
+    </span>
+  </div>
 </header>
 
 <main>
-  <section class="card">
-    <h2><b>1</b>진료과 선택</h2>
-    <div class="grid" id="depts"></div>
+  <!-- 1. 진료과·의료진 -->
+  <section class="panel">
+    <h2>진료과 선택</h2>
+    <div class="tree" id="depts"></div>
+    <div class="call">
+      <b>진료예약</b>
+      <a href="tel:1588-0000">1588-0000</a>
+      <p>평일 09:00~17:00<br>토요일 09:00~12:00<br>(※ 일요일 휴진)</p>
+    </div>
+    <ul class="notice">
+      <li>진료과를 누르면 의료진 목록이 펼쳐집니다.</li>
+      <li>예약은 오늘부터 60일 이내 날짜만 가능합니다.</li>
+      <li>진료 30분 전까지 내원해주세요.</li>
+    </ul>
   </section>
 
-  <section class="card">
-    <h2><b>2</b>의료진 선택</h2>
-    <div class="grid" id="doctors"><p class="muted">진료과를 먼저 선택하세요.</p></div>
-  </section>
-
-  <section class="card">
-    <h2><b>3</b>날짜 · 시간 선택</h2>
-    <label for="date">진료 날짜 (일요일 휴진)</label>
+  <!-- 2. 날짜·시간 -->
+  <section class="panel mid">
+    <span class="ring" aria-hidden="true"></span>
+    <h2>진료일시 선택</h2>
+    <label for="date">진료 날짜</label>
     <input type="date" id="date">
-    <div class="grid" id="times" style="margin-top:14px"></div>
+    <div id="times"></div>
   </section>
 
-  <form class="card" id="form" novalidate>
-    <h2><b>4</b>환자 정보</h2>
-    <div class="row">
-      <div><label for="name">이름 *</label><input id="name" required autocomplete="name"></div>
-      <div><label for="phone">연락처 *</label><input id="phone" type="tel" required placeholder="010-0000-0000" pattern="01[0-9]-?\d{3,4}-?\d{4}" autocomplete="tel"></div>
-    </div>
-    <div class="row">
-      <div><label for="birth">생년월일 *</label><input id="birth" type="date" required></div>
-      <div><label for="visit">방문 구분</label>
-        <select id="visit" class="opt" style="width:100%;text-align:left"><option>초진</option><option>재진</option></select></div>
-    </div>
-    <label for="memo">증상 메모</label>
-    <textarea id="memo" rows="3" placeholder="불편하신 증상을 간단히 적어주세요."></textarea>
-
+  <!-- 3. 예약자 정보 -->
+  <form class="panel" id="form" novalidate>
+    <h2>예약자 정보</h2>
+    <h3>1. 예약 내용</h3>
     <div class="summary" id="summary" aria-live="polite"></div>
+
+    <h3>2. 환자 정보</h3>
+    <div class="field"><label for="name">성명 *</label><input id="name" required autocomplete="name"></div>
+    <div class="field"><label for="birth">생년월일 *</label><input id="birth" type="date" required></div>
+    <div class="field"><label for="phone">연락처 *</label><input id="phone" type="tel" required placeholder="010-0000-0000" pattern="01[0-9]-?\d{3,4}-?\d{4}" autocomplete="tel"></div>
+    <div class="field"><label for="visit">방문 구분</label><select id="visit"><option>초진</option><option>재진</option></select></div>
+    <div class="field"><label for="memo">증상 메모</label><textarea id="memo" rows="3" placeholder="불편하신 증상을 간단히 적어주세요."></textarea></div>
+
+    <fieldset class="agree">
+      <legend class="label">개인정보 수집·이용 동의 *</legend>
+      <p style="clear:both">입력하신 개인정보는 진료 예약과 예약 안내 문자 발송에만 사용합니다. 개인정보 이용에 동의합니다.</p>
+      <div class="radios">
+        <label><input type="radio" name="agree" id="agreeY">동의합니다.</label>
+        <label><input type="radio" name="agree">동의하지 않습니다.</label>
+      </div>
+    </fieldset>
+
     <p class="error" id="error" role="alert"></p>
-    <button class="submit" type="submit">예약하기</button>
+    <div class="btns"><button class="pill" type="submit">예약하기</button></div>
   </form>
 </main>
 
 <dialog id="done">
   <h2>예약이 완료되었습니다</h2>
-  <p id="doneText" class="muted"></p>
-  <form id="smsForm" novalidate style="text-align:left">
-    <label for="smsPhone">예약 문자 받을 번호 *</label>
-    <input id="smsPhone" type="tel" required pattern="01[0-9]-?\d{3,4}-?\d{4}" placeholder="010-0000-0000">
-    <label for="smsText" style="margin-top:12px">문자 내용</label>
-    <textarea id="smsText" rows="6" required></textarea>
+  <p id="doneText" class="done-text"></p>
+  <form id="smsForm" novalidate>
+    <div class="field"><label for="smsPhone">예약 문자 받을 번호 *</label>
+      <input id="smsPhone" type="tel" required pattern="01[0-9]-?\d{3,4}-?\d{4}" placeholder="010-0000-0000"></div>
+    <div class="field"><label for="smsText">문자 내용</label>
+      <textarea id="smsText" rows="6" required></textarea></div>
     <p class="error" id="smsError" role="alert"></p>
-    <button class="submit" type="submit">예약 문자 보내기</button>
+    <div class="btns"><button class="pill" type="submit">예약 문자 보내기</button></div>
   </form>
-  <button class="submit" style="margin-top:8px;background:#8a9a9e" onclick="location.reload()">닫기</button>
+  <div class="btns"><button class="pill line" type="button" onclick="location.reload()">닫기</button></div>
+</dialog>
+
+<dialog id="authDialog">
+  <form id="loginForm" novalidate>
+    <h2>로그인</h2>
+    <div class="field"><label for="loginId">아이디</label><input id="loginId" autocomplete="username"></div>
+    <div class="field"><label for="loginPw">비밀번호</label><input id="loginPw" type="password" autocomplete="current-password"></div>
+    <p class="error" role="alert"></p>
+    <div class="btns"><button class="pill" type="submit">로그인</button></div>
+    <p class="switch">아직 회원이 아니신가요? <button class="link" type="button" data-show="signupForm">회원가입</button></p>
+  </form>
+  <form id="signupForm" novalidate hidden>
+    <h2>회원가입</h2>
+    <div class="field"><label for="suId">아이디</label><input id="suId" autocomplete="username" placeholder="영문 소문자·숫자·_ 4~20자"></div>
+    <div class="field"><label for="suPw">비밀번호</label><input id="suPw" type="password" autocomplete="new-password" placeholder="8자 이상"></div>
+    <div class="field"><label for="suPw2">비밀번호 확인</label><input id="suPw2" type="password" autocomplete="new-password"></div>
+    <div class="field"><label for="suEmail">이메일</label><input id="suEmail" type="email" autocomplete="email" placeholder="example@gmail.com"></div>
+    <p class="error" role="alert"></p>
+    <div class="btns"><button class="pill" type="submit">가입하기</button></div>
+    <p class="switch">이미 회원이신가요? <button class="link" type="button" data-show="loginForm">로그인</button></p>
+  </form>
+  <div class="btns"><button class="pill line" type="button" id="authClose">닫기</button></div>
 </dialog>
 
 <script>
@@ -106,6 +232,7 @@ const DATA = {
 const SLOTS = ["09:00","09:30","10:00","10:30","11:00","11:30","14:00","14:30","15:00","15:30","16:00","16:30"];
 const state = { dept:null, doctor:null, date:null, time:null };
 const $ = id => document.getElementById(id);
+const CAL_ICON = `<svg viewBox="0 0 120 120" fill="none" stroke="#0a8ff0" stroke-width="5" aria-hidden="true"><rect x="16" y="24" width="88" height="80" rx="10"/><path d="M16 46h88M40 14v20M80 14v20"/></svg>`;
 
 function buttons(container, items, key, render) {
   container.innerHTML = "";
@@ -115,7 +242,8 @@ function buttons(container, items, key, render) {
     b.innerHTML = render ? render(it) : it.label;
     b.disabled = !!it.disabled;
     b.setAttribute("aria-pressed", state[key] === it.value);
-    b.onclick = () => { state[key] = it.value; onChange(key); };
+    // 이미 선택된 항목을 다시 눌러도 하위 선택이 지워지지 않게
+    b.onclick = () => { if (state[key] === it.value) return; state[key] = it.value; onChange(key); };
     container.appendChild(b);
   });
 }
@@ -128,19 +256,26 @@ function isBooked(doctor, date, time) {
 
 function localISO(d) { return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
 
-function renderAll() {
-  buttons($("depts"), Object.keys(DATA).map(d => ({ value:d, label:d })), "dept");
+function empty(title, sub) { return `<div class="empty" style="grid-column:1/-1">${CAL_ICON}${title}<small>${sub}</small></div>`; }
 
+function renderAll() {
+  const depts = $("depts");
+  buttons(depts, Object.keys(DATA).map(d => ({ value:d, label:d })), "dept");
   if (state.dept) {
-    buttons($("doctors"), DATA[state.dept].map(n => ({ value:n })), "doctor",
-      it => `${it.value} 교수<small>${state.dept}</small>`);
+    // 선택된 진료과 바로 아래에 의료진 목록을 펼침
+    const docs = document.createElement("div");
+    docs.className = "docs";
+    buttons(docs, DATA[state.dept].map(n => ({ value:n })), "doctor", it => `${it.value} 교수`);
+    depts.querySelector('[aria-pressed="true"]').after(docs);
   }
 
   const times = $("times");
-  if (!state.doctor || !state.date) {
-    times.innerHTML = `<p class="muted">의료진과 날짜를 선택하면 예약 가능한 시간이 표시됩니다.</p>`;
+  if (!state.doctor) {
+    times.innerHTML = empty("의료진을 선택해주세요", "왼쪽에서 진료과와 의료진을 고르면<br>예약 가능한 시간이 표시됩니다.");
+  } else if (!state.date) {
+    times.innerHTML = empty("진료 날짜를 선택해주세요", "위에서 날짜를 고르면<br>예약 가능한 시간이 표시됩니다.");
   } else if (new Date(state.date + "T00:00").getDay() === 0) {
-    times.innerHTML = `<p class="muted">일요일은 휴진입니다.</p>`;
+    times.innerHTML = empty("일요일은 휴진입니다", "다른 날짜를 선택해주세요.");
   } else {
     const now = new Date(), today = localISO(now);
     const isSat = new Date(state.date + "T00:00").getDay() === 6;
@@ -154,7 +289,7 @@ function renderAll() {
 
   const s = state;
   $("summary").innerHTML = s.time
-    ? `<b>예약 내용</b><br>${s.dept} · ${s.doctor} 교수<br>${s.date} ${s.time}`
+    ? `${s.dept} · ${s.doctor} 교수<br><b>${s.date} ${s.time}</b>`
     : `<span class="muted">진료과, 의료진, 날짜, 시간을 모두 선택해주세요.</span>`;
 }
 
@@ -176,13 +311,14 @@ $("form").onsubmit = e => {
   e.preventDefault();
   const err = $("error");
   if (!state.time) return err.textContent = "진료과, 의료진, 날짜, 시간을 모두 선택해주세요.";
-  for (const id of ["name", "phone", "birth"]) {
+  for (const id of ["name", "birth", "phone"]) {
     const el = $(id);
     if (!el.value.trim() || !el.checkValidity()) {
       el.focus();
       return err.textContent = `${el.previousElementSibling.textContent.replace(" *", "")}을(를) 올바르게 입력해주세요.`;
     }
   }
+  if (!$("agreeY").checked) { $("agreeY").focus(); return err.textContent = "개인정보 수집·이용에 동의해야 예약할 수 있습니다."; }
   err.textContent = "";
   // shortcut: 서버 전송 없음, 백엔드 연결 시 여기서 fetch로 POST
   $("doneText").innerHTML = `${$("name").value}님<br>${state.dept} · ${state.doctor} 교수<br>${state.date} ${state.time}<br><br>진료 30분 전까지 내원해주세요.`;
@@ -198,10 +334,130 @@ $("smsForm").onsubmit = e => {
   if (!text.value.trim()) { text.focus(); return err.textContent = "문자 내용을 입력해주세요."; }
   // shortcut: 실제 발송 없음, 문자 API(서버) 연결 시 여기서 fetch로 POST
   err.textContent = "";
-  $("smsForm").innerHTML = `<p class="muted" style="text-align:center">${phone.value} 번호로 예약 문자를 보냈습니다.</p>`;
+  $("smsForm").innerHTML = `<p class="done-text">${phone.value} 번호로 예약 문자를 보냈습니다.</p>`;
 };
 
 renderAll();
+</script>
+
+<!-- 로그인·회원가입: 예약 스크립트와 분리해서, Supabase 연결이 실패해도 예약은 그대로 동작하게 함 -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"
+  integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+<script>
+// Supabase 대시보드 Project Settings에서 복사해 넣기: Project URL과 Publishable(anon) key
+// secret·service_role 키는 절대 넣지 말 것 (브라우저에 그대로 노출됨)
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+const sb = SUPABASE_URL.startsWith("https://") && window.supabase
+  ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
+function fail(form, el, msg) {
+  form.querySelector(".error").textContent = msg;
+  el?.focus();
+}
+
+// 요청 중에는 버튼을 막고, 예상 못 한 오류는 콘솔에 남긴다
+async function busy(form, fn) {
+  if (!sb) return fail(form, null, "Supabase 연결 정보가 아직 설정되지 않았습니다.");
+  const btn = form.querySelector("[type=submit]");
+  btn.disabled = true;
+  form.querySelector(".error").textContent = "";
+  try { await fn(); }
+  catch (err) { console.error(err); fail(form, null, "잠시 후 다시 시도해주세요."); }
+  finally { btn.disabled = false; }
+}
+
+// 모든 로그인은 login Edge Function을 거친다: 아이디→이메일 변환과 접속 시간 기록을 서버에서 함
+// 성공하면 null, 사용자에게 보여줄 실패면 문구를 돌려준다
+async function login(username, password) {
+  const { data, error } = await sb.functions.invoke("login", { body: { username, password } });
+  if (error) {
+    let code;
+    try { code = (await error.context.json()).error; } catch {} // 네트워크 오류면 본문이 없음
+    if (code === "invalid_credentials") return "아이디 또는 비밀번호가 올바르지 않습니다.";
+    if (code === "email_not_confirmed") {
+      console.warn("Supabase 대시보드에서 Confirm email을 꺼야 합니다.");
+      return "이메일 인증이 필요한 계정입니다. 관리자에게 문의해주세요.";
+    }
+    throw error;
+  }
+  const { error: sessionError } = await sb.auth.setSession(data);
+  if (sessionError) throw sessionError;
+  $("authDialog").close();
+  return null;
+}
+
+function showAuth(formId) {
+  for (const f of [$("loginForm"), $("signupForm")]) {
+    f.hidden = f.id !== formId;
+    f.reset();
+    f.querySelector(".error").textContent = "";
+  }
+  if (!$("authDialog").open) $("authDialog").showModal();
+  $(formId).querySelector("input").focus();
+}
+document.querySelectorAll("[data-show]").forEach(b => b.onclick = () => showAuth(b.dataset.show));
+$("authClose").onclick = () => $("authDialog").close();
+
+$("loginForm").onsubmit = e => {
+  e.preventDefault();
+  const f = e.target, id = $("loginId"), pw = $("loginPw");
+  id.value = id.value.trim().toLowerCase();
+  if (!id.value) return fail(f, id, "아이디를 입력해주세요.");
+  if (!pw.value) return fail(f, pw, "비밀번호를 입력해주세요.");
+  busy(f, async () => {
+    const msg = await login(id.value, pw.value);
+    if (msg) fail(f, pw, msg);
+  });
+};
+
+$("signupForm").onsubmit = e => {
+  e.preventDefault();
+  const f = e.target, id = $("suId"), pw = $("suPw"), pw2 = $("suPw2"), email = $("suEmail");
+  id.value = id.value.trim().toLowerCase();
+  email.value = email.value.trim();
+  if (!/^[a-z0-9_]{4,20}$/.test(id.value)) return fail(f, id, "아이디는 영문 소문자, 숫자, _ 로 4~20자여야 합니다.");
+  if (pw.value.length < 8) return fail(f, pw, "비밀번호는 8자 이상이어야 합니다.");
+  if (pw.value !== pw2.value) return fail(f, pw2, "비밀번호 확인이 일치하지 않습니다.");
+  if (!email.value || !email.checkValidity()) return fail(f, email, "이메일을 올바르게 입력해주세요.");
+  busy(f, async () => {
+    const { data: free, error: checkError } = await sb.rpc("username_available", { _username: id.value });
+    if (checkError) throw checkError;
+    if (!free) return fail(f, id, "이미 사용 중인 아이디입니다.");
+
+    const { error } = await sb.auth.signUp({ email: email.value, password: pw.value, options: { data: { username: id.value } } });
+    if (error) {
+      if (error.code === "user_already_exists" || /already registered/i.test(error.message)) return fail(f, email, "이미 가입된 이메일입니다.");
+      if (error.code === "weak_password") return fail(f, pw, "더 복잡한 비밀번호를 입력해주세요.");
+      if (/database error/i.test(error.message)) return fail(f, id, "가입할 수 없습니다. 아이디를 확인해주세요.");
+      throw error;
+    }
+    // signUp이 바로 준 세션은 접속 기록이 남지 않으므로 버리고, login 함수로 다시 로그인해 기록을 남긴다
+    await sb.auth.signOut();
+    let msg;
+    try { msg = await login(id.value, pw.value); }
+    catch (err) { console.error(err); msg = "잠시 후 다시 시도해주세요."; }
+    if (msg) {
+      // 계정은 이미 만들어졌으니 가입 폼에 머물지 않고 로그인 폼으로 넘긴다(다시 가입하면 아이디 중복이 됨)
+      const username = id.value;
+      showAuth("loginForm");
+      $("loginId").value = username;
+      fail($("loginForm"), $("loginPw"), `가입은 완료되었습니다. 로그인해주세요. (${msg})`);
+    }
+  });
+};
+
+$("logoutBtn").onclick = () => sb?.auth.signOut();
+
+// 페이지를 열 때(저장된 세션 복원)와 로그인·로그아웃 때 헤더만 다시 그린다. 여기서는 기록하지 않는다
+function renderAuth(session) {
+  $("authOut").hidden = !!session;
+  $("authIn").hidden = !session;
+  $("authUser").textContent = session?.user.user_metadata.username ?? "";
+}
+sb?.auth.onAuthStateChange((_event, session) => renderAuth(session));
 </script>
 </body>
 </html>

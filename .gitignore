@@ -1,2 +1,2 @@
-# 실제 연결 정보는 GitHub에 올리지 않는다 (.env.example만 올림)
+# 비밀 값이 들어갈 수 있는 파일은 GitHub에 올리지 않는다 (env.js에는 공개용 값만)
 .env
